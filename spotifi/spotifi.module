@@ -4,22 +4,23 @@
 #!homepage=https://github.com/devchristian1337/loon-plugins/blob/b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c/Plugins/Spotify.lpx
 
 [Rule]
-AND,((DOMAIN-SUFFIX,spotify.com),(PROTOCOL,QUIC)),REJECT
+# 只让 Spotify 的 UDP/443 回退到 TCP，避免影响其他应用。
+AND,((DOMAIN-SUFFIX,spotify.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 DOMAIN,aet.spotify.com,REJECT
 
 [URL Rewrite]
-^https:\/\/(spclient\.wg|.*-spclient)\.spotify\.com(:443)?\/pendragon - reject-dict
-^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:ads\/|ad-logic\/|[^?#]*\/ad-on-app-open|premium-marketing\/upsellOffer) - reject
+^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/pendragon - reject-dict
+^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:(?:ads|ad-logic)(?:[/?#]|$)|(?:[^?#]*\/)?ad-on-app-open|premium-marketing\/upsellOffer) - reject
 
 [Header Rewrite]
-http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/user-customization-service\/v1\/customize header-del if-none-match
-http-request ^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:remote-config-resolver\/v\d+\/configuration|nebula\/v\d+\/configuration\/attributes)(?:\?[^#]*)?$ header-del if-none-match
+http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/user-customization-service\/v1\/customize header-del 'if-none-match'
+http-request ^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:remote-config-resolver\/v\d+\/configuration|nebula\/v\d+\/configuration\/attributes)(?:\?[^#]*)?$ header-del 'if-none-match'
 
 [Script]
 Spotifi gabo = type=http-request, pattern=^https:\/\/(.*-spclient\.spotify\.com(:443)?|spclient\.wg\.spotify\.com)\/gabo-receiver-service, script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-gabo.js, timeout=10
-Spotifi search ads = type=http-response, pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/browsita\/v.\/browse, script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-NoSearchAd.js, requires-body=true, binary-body-mode=true, timeout=10
-Spotifi home ads = type=http-response, pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/casita\/v.\/home\/, script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-NoHomeAd.js, requires-body=true, binary-body-mode=true, timeout=10
-Spotifi scroll ads = type=http-response, pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/scrollsita\/v.\/scroll\/spotify, script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-NoScrollAd.js, requires-body=true, binary-body-mode=true, timeout=10
+Spotifi search ads = type=http-response, pattern=^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/browsita\/v\d+\/browse(?:[/?#]|$), script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-NoSearchAd.js, requires-body=1, binary-body-mode=1, timeout=10
+Spotifi home ads = type=http-response, pattern=^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/casita\/v\d+\/home(?:[/?#]|$), script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-NoHomeAd.js, requires-body=1, binary-body-mode=1, timeout=10
+Spotifi scroll ads = type=http-response, pattern=^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/scrollsita\/v\d+\/scroll\/spotify(?:[/?#]|$), script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-NoScrollAd.js, requires-body=1, binary-body-mode=1, timeout=10
 Spotifi protobuf (bootstrap and customize) = type=http-response, pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)(\?.*)?$, script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-proto-ev3.js, requires-body=true, binary-body-mode=true, timeout=10
 Spotifi protobuf (app 9.1.98+ configuration and attributes) = type=http-response, pattern=^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:remote-config-resolver\/v\d+\/configuration|nebula\/v\d+\/configuration\/attributes)(?:\?[^#]*)?$, script-path=https://raw.githubusercontent.com/vibe-config/shadowrocket/main/spotifi/spot-proto-ev3.js, requires-body=true, binary-body-mode=true, timeout=10
 
